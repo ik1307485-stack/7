@@ -1449,24 +1449,6 @@ elif st.session_state.screen == "wedding":
         ring_stone_ring = st.selectbox("В яку обручку додати", [1, 2] if use_second_ring else [1], disabled=not ring_stone_enabled)
         ring_stone_size = st.selectbox("Розмір діаманта", stone_sizes, index=1, disabled=not ring_stone_enabled)
         ring_stone_qty = st.number_input("Кількість діамантів", min_value=0, value=0, step=1, disabled=not ring_stone_enabled)
-        selected_stone_type = st.selectbox(
-            "Яке каміння обрав клієнт?",
-            list(STONE_PRICES_USD.keys()),
-            disabled=not ring_stone_enabled,
-            key="wedding_selected_stone_type",
-        )
-        diamond_name = st.text_input(
-            "Назва діаманта / каменю",
-            placeholder="Наприклад: GIA 1234567890 або Natural Diamond",
-            disabled=not ring_stone_enabled,
-            key="wedding_diamond_name",
-        )
-        diamond_cut = st.text_input(
-            "Огранка",
-            placeholder="Наприклад: Round, Oval, Emerald",
-            disabled=not ring_stone_enabled,
-            key="wedding_diamond_cut",
-        )
         custom_diamond_price_enabled = st.checkbox(
             "Ввести свою ціну діаманта",
             value=False,
@@ -1474,6 +1456,24 @@ elif st.session_state.screen == "wedding":
             key="wedding_custom_diamond_price_enabled",
         )
         if custom_diamond_price_enabled and ring_stone_enabled:
+            selected_stone_type = st.selectbox(
+                "Яке каміння обрав клієнт?",
+                list(STONE_PRICES_USD.keys()),
+                disabled=not ring_stone_enabled,
+                key="wedding_selected_stone_type",
+            )
+            diamond_name = st.text_input(
+                "Назва діаманта / каменю",
+                placeholder="Наприклад: GIA 1234567890 або Natural Diamond",
+                disabled=not ring_stone_enabled,
+                key="wedding_diamond_name",
+            )
+            diamond_cut = st.text_input(
+                "Огранка",
+                placeholder="Наприклад: Round, Oval, Emerald",
+                disabled=not ring_stone_enabled,
+                key="wedding_diamond_cut",
+            )
             diamond_price_col1, diamond_price_col2 = st.columns([1, 2])
             with diamond_price_col1:
                 custom_diamond_price_currency = st.selectbox(
@@ -1486,6 +1486,9 @@ elif st.session_state.screen == "wedding":
                 )
             custom_diamond_carat = st.number_input("Каратність (ct)", min_value=0.1, max_value=5.0, value=0.1, step=0.1, format="%.2f", key="wedding_custom_diamond_carat")
         else:
+            selected_stone_type = "Натуральні діаманти"
+            diamond_name = ""
+            diamond_cut = ""
             custom_diamond_price_currency = "USD"
             custom_diamond_price = 0.0
             custom_diamond_carat = 0.1
@@ -1657,27 +1660,27 @@ elif st.session_state.screen == "ring":
         main_qty = st.number_input("Основний діамант — к-сть", min_value=0, value=0, step=1)
         small_size = st.selectbox("Малі діаманти — розмір", stone_sizes, index=0)
         small_qty = st.number_input("Малі діаманти — к-сть", min_value=0, value=0, step=1)
-        selected_stone_type = st.selectbox(
-            "Яке каміння обрав клієнт?",
-            list(STONE_PRICES_USD.keys()),
-            key="ring_selected_stone_type",
-        )
-        diamond_name = st.text_input(
-            "Назва діаманта / каменю",
-            placeholder="Наприклад: GIA 1234567890 або Natural Diamond",
-            key="ring_diamond_name",
-        )
-        diamond_cut = st.text_input(
-            "Огранка",
-            placeholder="Наприклад: Round, Oval, Emerald",
-            key="ring_diamond_cut",
-        )
         custom_diamond_price_enabled = st.checkbox(
             "Ввести свою ціну діаманта",
             value=False,
             key="ring_custom_diamond_price_enabled",
         )
         if custom_diamond_price_enabled:
+            selected_stone_type = st.selectbox(
+                "Яке каміння обрав клієнт?",
+                list(STONE_PRICES_USD.keys()),
+                key="ring_selected_stone_type",
+            )
+            diamond_name = st.text_input(
+                "Назва діаманта / каменю",
+                placeholder="Наприклад: GIA 1234567890 або Natural Diamond",
+                key="ring_diamond_name",
+            )
+            diamond_cut = st.text_input(
+                "Огранка",
+                placeholder="Наприклад: Round, Oval, Emerald",
+                key="ring_diamond_cut",
+            )
             diamond_price_col1, diamond_price_col2 = st.columns([1, 2])
             with diamond_price_col1:
                 custom_diamond_price_currency = st.selectbox(
@@ -1690,6 +1693,9 @@ elif st.session_state.screen == "ring":
                 )
             custom_diamond_carat = st.number_input("Каратність (ct)", min_value=0.1, max_value=5.0, value=0.1, step=0.1, format="%.2f", key="ring_custom_diamond_carat")
         else:
+            selected_stone_type = "Натуральні діаманти"
+            diamond_name = ""
+            diamond_cut = ""
             custom_diamond_price_currency = "USD"
             custom_diamond_price = 0.0
             custom_diamond_carat = 0.1
