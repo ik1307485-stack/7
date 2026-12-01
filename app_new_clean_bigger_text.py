@@ -594,6 +594,7 @@ def calculate_wedding_rings(data):
         ) + custom_client_price,
         "variant_totals": material_variant_totals[receipt_material],
     }
+    client_text = "\n".join(line.strip() for line in client_text.splitlines()).strip()
     return technical_text, client_text, receipt_data
 
 
@@ -849,6 +850,7 @@ def calculate_ring(data):
         ) + custom_client_price,
         "variant_totals": material_variant_totals[receipt_material],
     }
+    client_text = "\n".join(line.strip() for line in client_text.splitlines()).strip()
     return technical_text, client_text, receipt_data
 
 
