@@ -1754,6 +1754,11 @@ elif st.session_state.screen == "ring":
                 "size": size, "width": width, "thickness": thickness, "gold_type": gold_type, "selected_materials": selected_materials, "receipt_material": receipt_material, "coating_option": coating_option, "manual_weight": 0.0,
                 "main_size": main_size, "main_qty": main_qty, "small_size": small_size, "small_qty": small_qty,
                 "selected_stone_type": selected_stone_type,
+                "diamond_name": diamond_name,
+                "diamond_cut": diamond_cut,
+                "custom_diamond_price_enabled": custom_diamond_price_enabled,
+                "custom_diamond_price": custom_diamond_price,
+                "custom_diamond_price_currency": custom_diamond_price_currency,
                 "discount_percent": discount_percent, "base_discount_enabled": base_discount_enabled, "manual_discount_enabled": manual_discount_enabled, "custom_discount": custom_discount, "bonus_discount": bonus_discount, "selected_bonuses": selected_bonuses, "engraving": engraving, "delivery": delivery, "usd_rate": usd_rate, "custom_client_price": custom_client_price,
             })
             st.session_state.technical_text = technical_text
@@ -1769,6 +1774,11 @@ elif st.session_state.screen == "ring":
                 "size": size, "width": width, "thickness": thickness, "gold_type": gold_type, "selected_materials": selected_materials, "receipt_material": receipt_material, "coating_option": coating_option, "manual_weight": manual_weight_right,
                 "main_size": main_size, "main_qty": main_qty, "small_size": small_size, "small_qty": small_qty,
                 "selected_stone_type": selected_stone_type,
+                "diamond_name": diamond_name,
+                "diamond_cut": diamond_cut,
+                "custom_diamond_price_enabled": custom_diamond_price_enabled,
+                "custom_diamond_price": custom_diamond_price,
+                "custom_diamond_price_currency": custom_diamond_price_currency,
                 "discount_percent": discount_percent, "base_discount_enabled": base_discount_enabled, "manual_discount_enabled": manual_discount_enabled, "custom_discount": custom_discount, "bonus_discount": bonus_discount, "selected_bonuses": selected_bonuses, "engraving": engraving, "delivery": delivery, "usd_rate": usd_rate, "custom_client_price": custom_client_price,
             })
             st.session_state.technical_text = technical_text
