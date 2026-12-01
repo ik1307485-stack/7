@@ -286,6 +286,7 @@ def calculate_wedding_rings(data):
     custom_diamond_price_enabled = bool(data.get("custom_diamond_price_enabled", False))
     custom_diamond_price = float(data.get("custom_diamond_price", 0) or 0)
     custom_diamond_price_currency = data.get("custom_diamond_price_currency", "USD")
+    custom_diamond_carat = float(data.get("custom_diamond_carat", 0.1))
 
     manual_weight_1 = data.get("manual_weight_1", 0)
     manual_weight_2 = data.get("manual_weight_2", 0)
@@ -314,10 +315,10 @@ def calculate_wedding_rings(data):
     )
 
     manual_stones_uah = (
-        custom_diamond_price * usd_rate
+        custom_diamond_price * 46.0
         if custom_diamond_price_currency == "USD"
         else custom_diamond_price
-    ) if custom_diamond_price_enabled and ring_stone_qty > 0 else None
+    ) if custom_diamond_price_enabled and (ring_stone_qty > 0 or custom_diamond_price_enabled) else None
     effective_stones_uah = manual_stones_uah if manual_stones_uah is not None else stones_uah
     effective_moissanite_stones_uah = manual_stones_uah if manual_stones_uah is not None else moissanite_stones_uah
 
@@ -371,7 +372,7 @@ def calculate_wedding_rings(data):
         title = "Індивідуальна модель обручок ⚜️"
     inserts_text = (
         f"{ring_stone_size} - {ring_stone_qty} шт"
-        if ring_stone_qty > 0
+        if (ring_stone_qty > 0 or custom_diamond_price_enabled)
         else "не додано"
     )
 
@@ -384,7 +385,12 @@ def calculate_wedding_rings(data):
         client_width_text = f"Ширина: {width_1:g} мм"
         second_weight_text = ""
 
-    technical_text = f"""Курс USD: {usd_rate:.2f} грн
+    if custom_diamond_price_enabled:
+        inserts_text = f"{selected_stone_type} — {custom_diamond_carat:g} ct"
+        stones_uah = effective_stones_uah
+        stones_usd = stones_uah / 46.0
+
+    technical_text = f"""Курс USD: {usd_rate:.2f} грн{chr(10) + "Курс власної ціни каміння: 46.00 грн" if custom_diamond_price_enabled else ""}
 
 Тип виробу:
 {"Пара обручок" if use_second_ring else "Обручка"}
@@ -428,7 +434,7 @@ def calculate_wedding_rings(data):
 Покриття:
 {money(coating_uah)} грн
 
-Каміння ({selected_stone_type}):
+Каміння ({inserts_text if custom_diamond_price_enabled else selected_stone_type}):
 {money(stones_uah)} грн ({stones_usd}$)
 
 Доставка:
@@ -460,7 +466,7 @@ def calculate_wedding_rings(data):
 
 """
 
-    if ring_stone_qty > 0:
+    if (ring_stone_qty > 0 or custom_diamond_price_enabled):
         client_text += f"""Середня вартість пари:
 • з натуральними діамантами:
 {money100(main_client_variants["Натуральні діаманти"] + custom_client_price)} грн 💎
@@ -480,7 +486,7 @@ def calculate_wedding_rings(data):
         variants_375 = material_variant_totals["Золото 375 проби"]
         price_375 = (
             variants_375["Муасаніти"]
-            if ring_stone_qty > 0
+            if (ring_stone_qty > 0 or custom_diamond_price_enabled)
             else result_375["total"]
         )
         client_text += f"""
@@ -500,7 +506,7 @@ def calculate_wedding_rings(data):
         if material == "Платина 950 проби":
             platinum_price = (
                 variants["Муасаніти"]
-                if ring_stone_qty > 0
+                if (ring_stone_qty > 0 or custom_diamond_price_enabled)
                 else result["total"]
             )
             client_text += f"""
@@ -508,7 +514,7 @@ def calculate_wedding_rings(data):
 Середня вартість виробу у платині 950 проби:
 Від {money100(platinum_price + custom_client_price)} грн 💎
 """
-        elif ring_stone_qty > 0:
+        elif (ring_stone_qty > 0 or custom_diamond_price_enabled):
             assay = material.split()[1]
             client_text += f"""
 
@@ -529,6 +535,13 @@ def calculate_wedding_rings(data):
 """
 
 
+    if custom_diamond_price_enabled:
+        client_text = f"{title}\n\n{client_sizes_text}\n{client_width_text}\nПокриття: {coating_name}\n"
+        for material in selected_materials:
+            result = material_results[material]
+            stone_type = "Муасаніти" if material == "Золото 375 проби" else selected_stone_type
+            client_text += f"\n{result['material_name']} ✨\nВставки: {stone_type} — {custom_diamond_carat:g} ct\nСередня вага: {result['weight']:.1f} г\nСередня вартість: {money100(result['total'] + custom_client_price)} грн 💎\n"
+
     receipt_data = {
         "title": title.replace("⚜️", "").strip(),
         "gold_type": primary["material_name"],
@@ -536,7 +549,7 @@ def calculate_wedding_rings(data):
         "width": client_width_text.replace("Ширина: ", ""),
         "coating": coating_name,
         "weight": f'{primary["weight"]:.1f} г',
-        "inserts": inserts_text,
+        "inserts": (f"Муасаніти — {custom_diamond_carat:g} ct" if custom_diamond_price_enabled and receipt_material == "Золото 375 проби" else inserts_text),
         "gold_cost": primary["metal_cost"],
         "work_cost": primary["work_cost"],
         "casting_cost": primary["work_cost"] * 0.60,
@@ -555,28 +568,28 @@ def calculate_wedding_rings(data):
         "coating_cost": coating_uah,
         "stones_cost": (
             effective_moissanite_stones_uah
-            if receipt_material == "Золото 375 проби" and ring_stone_qty > 0
+            if receipt_material == "Золото 375 проби" and (ring_stone_qty > 0 or custom_diamond_price_enabled)
             else effective_stones_uah
-        ) if ring_stone_qty > 0 else 0,
+        ) if (ring_stone_qty > 0 or custom_diamond_price_enabled) else 0,
         "diamond_name": diamond_name,
         "diamond_cut": diamond_cut,
         "custom_diamond_price_enabled": custom_diamond_price_enabled,
         "delivery": delivery,
         "total": primary["total"] + custom_client_price,
-        "has_stones": ring_stone_qty > 0,
+        "has_stones": (ring_stone_qty > 0 or custom_diamond_price_enabled),
         "selected_stone_type": (
             "Муасаніти"
-            if receipt_material == "Золото 375 проби" and ring_stone_qty > 0
-            else selected_stone_type if ring_stone_qty > 0 else "Без каміння"
+            if receipt_material == "Золото 375 проби" and (ring_stone_qty > 0 or custom_diamond_price_enabled)
+            else selected_stone_type if (ring_stone_qty > 0 or custom_diamond_price_enabled) else "Без каміння"
         ),
         "selected_total": (
             primary["total"]
-            if custom_diamond_price_enabled and ring_stone_qty > 0
+            if custom_diamond_price_enabled and (ring_stone_qty > 0 or custom_diamond_price_enabled)
             else (
                 material_variant_totals[receipt_material]["Муасаніти"]
-                if receipt_material == "Золото 375 проби" and ring_stone_qty > 0
+                if receipt_material == "Золото 375 проби" and (ring_stone_qty > 0 or custom_diamond_price_enabled)
                 else material_variant_totals[receipt_material][selected_stone_type]
-                if ring_stone_qty > 0
+                if (ring_stone_qty > 0 or custom_diamond_price_enabled)
                 else primary["total"]
             )
         ) + custom_client_price,
@@ -626,6 +639,7 @@ def calculate_ring(data):
     custom_diamond_price_enabled = bool(data.get("custom_diamond_price_enabled", False))
     custom_diamond_price = float(data.get("custom_diamond_price", 0) or 0)
     custom_diamond_price_currency = data.get("custom_diamond_price_currency", "USD")
+    custom_diamond_carat = float(data.get("custom_diamond_carat", 0.1))
     manual_weight = data.get("manual_weight", 0)
 
     auto_weight = calc_weight(size, width, thickness)
@@ -650,9 +664,9 @@ def calculate_ring(data):
     moissanite_stones_usd = moissanite_main_usd + moissanite_small_usd
     moissanite_stones_uah = moissanite_main_uah + moissanite_small_uah
 
-    has_stones = (main_qty + small_qty) > 0
+    has_stones = (main_qty + small_qty) > 0 or custom_diamond_price_enabled
     manual_stones_uah = (
-        custom_diamond_price * usd_rate
+        custom_diamond_price * 46.0
         if custom_diamond_price_currency == "USD"
         else custom_diamond_price
     ) if custom_diamond_price_enabled and has_stones else None
@@ -704,7 +718,12 @@ def calculate_ring(data):
     total_benefit = sum(float(item.get("value", 0) or 0) for item in selected_bonuses)
     inserts_text = make_inserts_text(main_size, main_qty, small_size, small_qty)
 
-    technical_text = f"""Курс USD: {usd_rate:.2f} грн
+    if custom_diamond_price_enabled:
+        inserts_text = f"{selected_stone_type} — {custom_diamond_carat:g} ct"
+        stones_uah = effective_stones_uah
+        stones_usd = stones_uah / 46.0
+
+    technical_text = f"""Курс USD: {usd_rate:.2f} грн{chr(10) + "Курс власної ціни каміння: 46.00 грн" if custom_diamond_price_enabled else ""}
 
 Тип виробу:
 Каблучка
@@ -748,7 +767,7 @@ def calculate_ring(data):
 Покриття:
 {money(coating_uah)} грн
 
-Каміння ({selected_stone_type}):
+Каміння ({inserts_text if custom_diamond_price_enabled else selected_stone_type}):
 {money(stones_uah)} грн ({stones_usd}$)
 
 Доставка:
@@ -772,6 +791,13 @@ def calculate_ring(data):
         )
 
 
+    if custom_diamond_price_enabled:
+        client_text = "Каблучка індивідуального дизайну ⚜️\n"
+        for material in selected_materials:
+            result = material_results[material]
+            stone_type = "Муасаніти" if material == "Золото 375 проби" else selected_stone_type
+            client_text += f"\n{result['material_name']} ✨\nРозмір: {size:g}\nПокриття: {coating_name}\nВставки: {stone_type} — {custom_diamond_carat:g} ct\nСередня вага: {result['weight']:.1f} г\nСередня вартість: {money100(result['total'] + custom_client_price)} грн 💎\n"
+
     receipt_data = {
         "title": "Каблучка індивідуального дизайну",
         "gold_type": primary["material_name"],
@@ -779,7 +805,7 @@ def calculate_ring(data):
         "width": f"{width:g} мм",
         "coating": coating_name,
         "weight": f'{primary["weight"]:.1f} г',
-        "inserts": inserts_text,
+        "inserts": (f"Муасаніти — {custom_diamond_carat:g} ct" if custom_diamond_price_enabled and receipt_material == "Золото 375 проби" else inserts_text),
         "gold_cost": primary["metal_cost"],
         "work_cost": primary["work_cost"],
         "casting_cost": primary["work_cost"] * 0.60,
@@ -1460,9 +1486,11 @@ elif st.session_state.screen == "wedding":
                     "Ціна діаманта", min_value=0.0, value=0.0, step=10.0,
                     key="wedding_custom_diamond_price"
                 )
+            custom_diamond_carat = st.number_input("Каратність (ct)", min_value=0.1, max_value=5.0, value=0.1, step=0.1, format="%.2f", key="wedding_custom_diamond_carat")
         else:
             custom_diamond_price_currency = "USD"
             custom_diamond_price = 0.0
+            custom_diamond_carat = 0.1
         st.markdown("### Додатково")
         render_black_friday_discount_buttons("wedding")
         selected_bonuses, bonus_discount = render_gift_offer_buttons("wedding")
@@ -1555,8 +1583,7 @@ elif st.session_state.screen == "wedding":
                 "discount_percent": discount_percent, "base_discount_enabled": base_discount_enabled, "manual_discount_enabled": manual_discount_enabled, "custom_discount": custom_discount, "bonus_discount": bonus_discount, "selected_bonuses": selected_bonuses, "engraving": engraving, "delivery": delivery, "usd_rate": usd_rate, "custom_client_price": custom_client_price,
                 "ring_stone_enabled": ring_stone_enabled, "ring_stone_ring": ring_stone_ring, "ring_stone_size": ring_stone_size, "ring_stone_qty": ring_stone_qty,
                 "selected_stone_type": selected_stone_type,
-                "diamond_name": diamond_name, "diamond_cut": diamond_cut,
-                "custom_diamond_price_enabled": custom_diamond_price_enabled, "custom_diamond_price": custom_diamond_price, "custom_diamond_price_currency": custom_diamond_price_currency,
+                "custom_diamond_carat": custom_diamond_carat,
                 "diamond_name": diamond_name, "diamond_cut": diamond_cut,
                 "custom_diamond_price_enabled": custom_diamond_price_enabled, "custom_diamond_price": custom_diamond_price, "custom_diamond_price_currency": custom_diamond_price_currency,
             })
@@ -1586,8 +1613,7 @@ elif st.session_state.screen == "wedding":
                 "discount_percent": discount_percent, "base_discount_enabled": base_discount_enabled, "manual_discount_enabled": manual_discount_enabled, "custom_discount": custom_discount, "bonus_discount": bonus_discount, "selected_bonuses": selected_bonuses, "engraving": engraving, "delivery": delivery, "usd_rate": usd_rate, "custom_client_price": custom_client_price,
                 "ring_stone_enabled": ring_stone_enabled, "ring_stone_ring": ring_stone_ring, "ring_stone_size": ring_stone_size, "ring_stone_qty": ring_stone_qty,
                 "selected_stone_type": selected_stone_type,
-                "diamond_name": diamond_name, "diamond_cut": diamond_cut,
-                "custom_diamond_price_enabled": custom_diamond_price_enabled, "custom_diamond_price": custom_diamond_price, "custom_diamond_price_currency": custom_diamond_price_currency,
+                "custom_diamond_carat": custom_diamond_carat,
                 "diamond_name": diamond_name, "diamond_cut": diamond_cut,
                 "custom_diamond_price_enabled": custom_diamond_price_enabled, "custom_diamond_price": custom_diamond_price, "custom_diamond_price_currency": custom_diamond_price_currency,
             })
@@ -1664,9 +1690,11 @@ elif st.session_state.screen == "ring":
                     "Ціна діаманта", min_value=0.0, value=0.0, step=10.0,
                     key="ring_custom_diamond_price"
                 )
+            custom_diamond_carat = st.number_input("Каратність (ct)", min_value=0.1, max_value=5.0, value=0.1, step=0.1, format="%.2f", key="ring_custom_diamond_carat")
         else:
             custom_diamond_price_currency = "USD"
             custom_diamond_price = 0.0
+            custom_diamond_carat = 0.1
         st.markdown("### Додатково")
         render_black_friday_discount_buttons("ring")
         selected_bonuses, bonus_discount = render_gift_offer_buttons("ring")
@@ -1754,6 +1782,7 @@ elif st.session_state.screen == "ring":
                 "size": size, "width": width, "thickness": thickness, "gold_type": gold_type, "selected_materials": selected_materials, "receipt_material": receipt_material, "coating_option": coating_option, "manual_weight": 0.0,
                 "main_size": main_size, "main_qty": main_qty, "small_size": small_size, "small_qty": small_qty,
                 "selected_stone_type": selected_stone_type,
+                "custom_diamond_carat": custom_diamond_carat,
                 "diamond_name": diamond_name,
                 "diamond_cut": diamond_cut,
                 "custom_diamond_price_enabled": custom_diamond_price_enabled,
@@ -1774,6 +1803,7 @@ elif st.session_state.screen == "ring":
                 "size": size, "width": width, "thickness": thickness, "gold_type": gold_type, "selected_materials": selected_materials, "receipt_material": receipt_material, "coating_option": coating_option, "manual_weight": manual_weight_right,
                 "main_size": main_size, "main_qty": main_qty, "small_size": small_size, "small_qty": small_qty,
                 "selected_stone_type": selected_stone_type,
+                "custom_diamond_carat": custom_diamond_carat,
                 "diamond_name": diamond_name,
                 "diamond_cut": diamond_cut,
                 "custom_diamond_price_enabled": custom_diamond_price_enabled,
